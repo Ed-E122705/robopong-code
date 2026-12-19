@@ -1,0 +1,220 @@
+{
+  "route": [
+    {
+      "phase": "tuck -> start",
+      "name": "Raise the arm to upright",
+      "seconds": 8.587019919812102
+    },
+    {
+      "phase": "tuck -> start",
+      "name": "Turn the base (arm upright)",
+      "seconds": 8.820946362572204
+    },
+    {
+      "phase": "tuck -> start",
+      "name": "Turn the wrists (arm upright)",
+      "seconds": 18.954275695889038
+    },
+    {
+      "phase": "tuck -> start",
+      "name": "Lower to the via pose",
+      "seconds": 10.5920508
+    },
+    {
+      "phase": "tuck -> start",
+      "name": "Move from the via pose to the path start",
+      "seconds": 3.0
+    },
+    {
+      "phase": "to pick",
+      "name": "Raise the arm to upright",
+      "seconds": 9.178686656232706
+    },
+    {
+      "phase": "to pick",
+      "name": "Turn the base (arm upright)",
+      "seconds": 5.861269903801597
+    },
+    {
+      "phase": "to pick",
+      "name": "Turn the wrists (arm upright)",
+      "seconds": 3.016554381782103
+    },
+    {
+      "phase": "to pick",
+      "name": "Lower to above the pick",
+      "seconds": 13.593492641087348
+    },
+    {
+      "phase": "to pick",
+      "name": "Descend onto the ball (straight down)",
+      "seconds": 4.613599891553985
+    },
+    {
+      "phase": "from pick",
+      "name": "Lift the ball (straight up)",
+      "seconds": 4.613599891553985
+    },
+    {
+      "phase": "from pick",
+      "name": "Raise the arm to upright",
+      "seconds": 13.593492641087348
+    },
+    {
+      "phase": "from pick",
+      "name": "Turn the base (arm upright)",
+      "seconds": 6.213356208801271
+    },
+    {
+      "phase": "from pick",
+      "name": "Turn the wrists (arm upright)",
+      "seconds": 3.016554381782103
+    },
+    {
+      "phase": "from pick",
+      "name": "Lower to the via pose",
+      "seconds": 10.5920508
+    },
+    {
+      "phase": "from pick",
+      "name": "Move from the via pose to the path start",
+      "seconds": 3.0
+    }
+  ],
+  "trajectory": "throw_range_v6_0p8_to_1p7m.yaml",
+  "duration_s": 0.695196,
+  "nominal_release_s": 0.335098,
+  "open_command_s": 0.301098,
+  "opening_delay_s": 0.03400000000000003,
+  "grip_per_finger_m": 0.019,
+  "jaw_speed_m_s": 0.026313725490196078,
+  "max_tracking_error_rad": 0.022949075922471973,
+  "grasp_settle": {
+    "both_pads": true,
+    "max_centre_slip_m": 0.0005098262543288833,
+    "max_jaw_mismatch_m": 5.377398769323971e-10,
+    "max_spin_error_rad_s": 5.9099823143777286e-05,
+    "min_normal_n": 1.2012758123676286,
+    "contact_points_grasp_m": [
+      [
+        -0.01987585824276022,
+        0.0005055491885100642,
+        6.590013353423887e-05
+      ],
+      [
+        0.019875858250984556,
+        0.0005055491885101169,
+        6.590013353425042e-05
+      ]
+    ]
+  },
+  "held_until_open_command": true,
+  "max_centre_slip_m": 0.0011500819902630275,
+  "max_jaw_mismatch_m": 8.325588353452762e-08,
+  "max_spin_error_while_held_rad_s": 0.02581983349047255,
+  "effort_saturated": false,
+  "peak_joint_torque_nm": [
+    3.561797780615672,
+    67.13818669513483,
+    32.74446053755326,
+    4.75778106286751,
+    0.1827230106462071,
+    0.0008634430942089699
+  ],
+  "torque_fraction_of_limit": [
+    0.023745318537437814,
+    0.4475879113008989,
+    0.2182964035836884,
+    0.1699207522452682,
+    0.006525821808793111,
+    3.0837253364606066e-05
+  ],
+  "peak_joint_speed_rad_s": [
+    0.17761492481423033,
+    1.041752639092739,
+    2.897654233786577,
+    3.065841008952024,
+    0.0038638686666032434,
+    0.0003767074200594832
+  ],
+  "peak_held_ball_speed_m_s": 1.9165022820609423,
+  "lowest_arm_point": {
+    "z_m": 0.8875401973225009,
+    "body": "right_finger"
+  },
+  "separation": {
+    "event": "separation",
+    "time_s": 0.34400000000000003,
+    "ball_position_m": [
+      0.8799491283942509,
+      0.03687250431978401,
+      0.9610443775585981
+    ],
+    "ball_velocity_m_s": [
+      1.5471472318585078,
+      -0.01689659069265391,
+      1.0823191909520484
+    ],
+    "ball_spin_rad_s": [
+      -0.5865750771449445,
+      -4.8632347877273805,
+      0.16343907017960757
+    ],
+    "speed_m_s": 1.8882173823285218
+  },
+  "landing": {
+    "event": "landing",
+    "time_s": 0.917,
+    "ball_position_m": [
+      1.7048967022354544,
+      0.02954400066797819,
+      0.017952682778381423
+    ],
+    "ball_velocity_m_s": [
+      1.3016629177712196,
+      -0.013890203701020365,
+      -4.107662547664285
+    ],
+    "ball_spin_rad_s": [
+      -0.7045995974198601,
+      -4.791697547816223,
+      0.12178213015810635
+    ],
+    "speed_m_s": 4.308991865244513
+  },
+  "nominal_proxy_release": {
+    "position_m": [
+      0.8819999999999996,
+      0.03521300000000008,
+      -0.0020000000000000018
+    ],
+    "velocity_m_s": [
+      1.8482195809749213,
+      -0.051478367820126325,
+      1.1541773658374441
+    ],
+    "note": "tcp 0.20 m proxy from the video fit, not the Hand-E grasp site"
+  },
+  "trace_samples": 21,
+  "robot_playback": {
+    "tool_speed_limit_m_s": 1.35,
+    "slider": 1.0,
+    "planned_peak_tool_speed_m_s": 1.3074847749829328,
+    "limited": false,
+    "min_speed_scaling": 1.0,
+    "real_duration_s": 0.695196,
+    "planned_duration_s": 0.695196,
+    "rate_at_release": 1.0,
+    "ball_speed_m_s": 2.179608,
+    "ball_elevation_deg": 31.974000000000004,
+    "planned_ball_speed_m_s": 2.179608,
+    "planned_ball_elevation_deg": 31.974000000000004
+  },
+  "pick": {
+    "ball_offset_at_arrival_m": 3.5157499895881863e-07,
+    "gripped": true,
+    "pads_touched_ball_before_closing": false,
+    "held_along_route": true,
+    "max_ball_offset_along_route_m": 0.005148314975082202
+  }
+}

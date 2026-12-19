@@ -1,0 +1,85 @@
+{
+  "trajectory": "fitted_throw V4",
+  "duration_s": 13.8,
+  "nominal_release_s": 8.1,
+  "open_command_s": 8.01,
+  "opening_delay_s": 0.09,
+  "grasp_settle": {
+    "both_pads": true,
+    "max_centre_slip_m": 0.00011294817872055686,
+    "max_jaw_mismatch_m": 3.71586442171612e-12,
+    "max_spin_error_rad_s": 1.64866783245998e-06,
+    "min_normal_n": 0.6173613736863032,
+    "contact_points_grasp_m": [
+      [
+        -0.019933971063730408,
+        -3.1811124915457675e-06,
+        0.00011290337284424356
+      ],
+      [
+        0.019933971105542226,
+        -3.1811124914397948e-06,
+        0.00011290337284422555
+      ]
+    ]
+  },
+  "held_until_open_command": true,
+  "max_centre_slip_m": 0.003329047789614098,
+  "max_jaw_mismatch_m": 3.961356173642905e-10,
+  "max_spin_error_while_held_rad_s": 0.0011171217019773799,
+  "effort_saturated": false,
+  "separation": {
+    "event": "separation",
+    "time_s": 8.021,
+    "ball_position_m": [
+      0.8359606057203933,
+      0.13329652655751126,
+      1.2835926043290262
+    ],
+    "ball_velocity_m_s": [
+      0.052859511295346405,
+      -3.0567113158225786e-06,
+      0.2682536212512897
+    ],
+    "ball_spin_rad_s": [
+      1.563142936573775e-05,
+      -0.42580980392250706,
+      2.6618308620490493e-05
+    ],
+    "speed_m_s": 0.2734120210564209
+  },
+  "landing": {
+    "event": "landing",
+    "time_s": 8.57,
+    "ball_position_m": [
+      0.8639629096410952,
+      0.13329495688445275,
+      0.017194260051758004
+    ],
+    "ball_velocity_m_s": [
+      0.04743401344217594,
+      -2.4747026579214634e-06,
+      -4.587063566571459
+    ],
+    "ball_spin_rad_s": [
+      1.561581952018279e-05,
+      -0.4253845820749452,
+      2.6591727066316803e-05
+    ],
+    "speed_m_s": 4.587308813389897
+  },
+  "nominal_proxy_release": {
+    "position_m": [
+      0.8776657314962151,
+      0.13329999999999986,
+      0.3684388398772894
+    ],
+    "velocity_m_s": [
+      0.05583338232638289,
+      -2.5670756879441798e-17,
+      0.3075685103230848
+    ],
+    "note": "tcp 0.20 m proxy from the video fit, not the Hand-E grasp site"
+  },
+  "trace_samples": 174
+}
