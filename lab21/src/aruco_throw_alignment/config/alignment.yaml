@@ -1,0 +1,100 @@
+joint_names:
+  - shoulder_pan_joint
+  - shoulder_lift_joint
+  - elbow_joint
+  - wrist_1_joint
+  - wrist_2_joint
+  - wrist_3_joint
+
+# Replace these samples with poses captured on the robot:
+#   ros2 run aruco_throw_alignment capture_pose search
+#   ros2 run aruco_throw_alignment capture_pose backswing
+poses:
+  search: [4.73303652, -1.53365798, -1.17617345, -1.68071904, 1.55585635, -3.14324838]
+  backswing: [4.720, -0.872, -2.009, 1.558, 1.592, -3.134]
+
+markers:
+  dictionary: DICT_5X5_250
+  targets:
+    # Physical side length of each black square, excluding the white margin.
+    - {id: 6, size_m: 0.05}
+    - {id: 7, size_m: 0.05}
+    - {id: 14, size_m: 0.05}
+    - {id: 13, size_m: 0.05}
+    - {id: 12, size_m: 0.05}
+    - {id: 3, size_m: 0.05}
+    - {id: 2, size_m: 0.05}
+    - {id: 11, size_m: 0.05}
+    - {id: 10, size_m: 0.05}
+    - {id: 15, size_m: 0.05}
+    - {id: 1, size_m: 0.05}
+    - {id: 5, size_m: 0.05}
+    - {id: 9, size_m: 0.05}
+    - {id: 4, size_m: 0.05}
+    - {id: 8, size_m: 0.05}
+    
+
+topics:
+  image: /camera/camera/color/image_raw
+  camera_info: /camera/camera/color/camera_info
+  joint_states: /joint_states
+  trajectory_action: /scaled_joint_trajectory_controller/follow_joint_trajectory
+
+frames:
+  base: base_link
+  camera: camera_color_optical_frame
+
+# Lab 7 values. Confirm these against the physical camera mount.
+camera_mount:
+  publish: true
+  parent_frame: wrist_3_link
+  child_frame: camera_color_optical_frame
+  translation: [-0.025, 0.13, 0.0]
+  quaternion_xyzw: [0.0, 0.0, 0.0, 1.0]
+
+search:
+  shoulder_pan_min: 2.00
+  shoulder_pan_max: 5.28
+  # Direction of the first sweep; the return sweep uses the opposite direction.
+  initial_direction: cw
+  step_rad: 0.08
+  move_seconds: 0.25
+  timeout_seconds: 30.0
+
+centering:
+  gain: 0.7
+  max_step_rad: 0.05
+  tolerance_rad: 0.012
+  stable_frames: 3
+  timeout_seconds: 35.0
+  detection_max_age_seconds: 2.0
+  stationary_velocity_rad_s: 0.02
+  # Positive image error is marker-right-of-center. Verify this sign at low speed.
+  joint_delta_sign: 1.0
+  camera_to_throw_offset_rad: 0.0
+
+estimation:
+  requested_samples: 30
+  minimum_inliers: 15
+  timeout_seconds: 12.0
+  max_reprojection_error_px: 2.0
+  outlier_radius_m: 0.035
+  max_position_stddev_m: 0.025
+
+# Transform from marker center to the point the ball should reach.
+marker_to_goal:
+  translation: [0.0, 0.0, 0.0]
+  quaternion_xyzw: [0.0, 0.0, 0.0, 1.0]
+
+geometry:
+  shoulder_axis_xy: [0.0, 0.0]
+  bearing_to_joint_offset_rad: 3.375
+  agreement_epsilon_rad: 0.10
+
+motion:
+  moveit_group: ur_manipulator
+  planner_id: RRTConnectkConfigDefault
+  planning_time_seconds: 5.0
+  joint_tolerance_rad: 0.01
+  arrival_tolerance_rad: 0.05
+  state_max_age_seconds: 0.5

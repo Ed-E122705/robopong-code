@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "source_site_commit": "80fcac15ffbd04618dca27f216635d8a72bb4ea5",
+  "profile_sha256": "1d4bd5a4fb1c433434e700d00ea76d2df46c3bd759cc0416f37539395287c465",
+  "execution_sha256": "e0147ed73f3afe58087f02ee5b9462bd52782419694a4b62403aa49b677da5a0",
+  "joint_names": [
+    "shoulder_pan_joint",
+    "shoulder_lift_joint",
+    "elbow_joint",
+    "wrist_1_joint",
+    "wrist_2_joint",
+    "wrist_3_joint"
+  ],
+  "duration_seconds": 13.8,
+  "tcp_offset_m": 0.2,
+  "yaw_rad": 0.0,
+  "reference_frame": "site base: Rz(pi), not calibrated ROS base_link",
+  "release": {
+    "nominal_separation_seconds": 8.1,
+    "planned_open_command_seconds": 8.01,
+    "delay_seconds_assumed": 0.09,
+    "position_reference_base_m": [
+      0.8776657314962151,
+      0.13329999999999986,
+      0.3684388398772894
+    ],
+    "velocity_reference_base_m_s": [
+      0.05583338232638289,
+      -2.5670756879441798e-17,
+      0.3075685103230848
+    ],
+    "speed_m_s": 0.3125951937000401,
+    "elevation_deg": 79.71105269406895,
+    "joint_velocity_rad_s": [
+      0.0,
+      -0.035365458706846514,
+      -0.44303738032212964,
+      0.07847058444294698,
+      0.0,
+      0.0
+    ],
+    "event_is_diagnostic_only": true
+  },
+  "checks": {
+    "position_min_rad": [
+      0.0,
+      -1.0993861130852052,
+      0.8558042407718627,
+      -3.024790766747861,
+      -1.5707963267948966,
+      3.141592653589793
+    ],
+    "position_max_rad": [
+      0.0,
+      -0.24356140428501477,
+      1.7667202898652996,
+      -1.9070373685627466,
+      -1.5707963267948966,
+      3.141592653589793
+    ],
+    "peak_speed_rad_s": [
+      0.0,
+      0.14678932449594148,
+      0.44692350394879343,
+      0.4576375560157269,
+      0.0,
+      0.0
+    ],
+    "peak_acceleration_rad_s2": [
+      0.0,
+      0.4837063383311389,
+      1.2425659457032,
+      1.0252878617131864,
+      0.0,
+      0.0
+    ],
+    "peak_jerk_rad_s3": [
+      0.0,
+      7.186559861416859,
+      19.42055564601048,
+      14.880195503183945,
+      0.0,
+      0.0
+    ],
+    "sampled_min_tcp_world_z_m": 0.3002369770497517
+  },
+  "limitations": "Monocular fit; ~80 degree reconstructed launch, not paper 45 degrees. No collision, torque or gripper-contact model. No gripper actuation."
+}

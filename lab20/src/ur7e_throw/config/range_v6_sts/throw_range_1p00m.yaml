@@ -1,0 +1,92 @@
+# STS3215 (custom three-finger) gripper variant of range_v6/throw_range_1p00m.yaml, made by tools/make_sts_configs.py.
+# Same swing; only gripper: and opening_delay_seconds come from range_v6_sts/throw_range_1p30m.yaml.
+# Hand-E: use range_v6/throw_range_1p00m.yaml. Edit the template and rerun the tool, not this file.
+# Run with --execute --no-ball and put the ball in at the "Jaws must be EMPTY" prompt (cage grip).
+# Stop sts_gripper_node first: the throw opens the gripper port itself.
+# Range family level: lands 1.00 m out (MuJoCo contact sim 1.005 m). Generated 2026-11-21 by ur7e_sim/make_range_family.py from throw_within_cap_v6_elev32.yaml.
+#   The two knobs are throw_level.reach_m and throw_level.speed_fraction (bottom of this file); they set
+#   release.point_m[0], release.speed_m_s and the swing timing, so editing those below has no effect.
+#   Resolved: release 1.001 m/s (speed fraction 0.4843 of 2.067 m/s, the fastest unslowed swing at 0.663 m reach), acceleration 3.471 rad/s^2, swing 1.14 s.
+#   Ball at the jaw release 0.89 m/s at 34.2 deg; drag-only estimate 1.00 m; flange peak 0.63 m/s, NOT slowed by the robot.
+#   Hand stops via pose 49.2 cm, path start 40.7 cm, path end 65.0 cm; ball held until the jaws open: yes; peak torque 31 % of the limit.
+#   Check: ros2 run ur7e_throw fitted_throw --config src/ur7e_throw/config/range_v6_sts/throw_range_1p00m.yaml
+#   Arm:   ros2 run ur7e_throw fitted_throw --config src/ur7e_throw/config/range_v6_sts/throw_range_1p00m.yaml --execute --no-ball --speed 20 --transit-speed 20
+#   Sim:   python3 src/ur7e_sim/play_fitted.py --config src/ur7e_throw/config/range_v6_sts/throw_range_1p00m.yaml
+joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint,
+  wrist_2_joint, wrist_3_joint]
+release:
+  point_m: [0.882, 0.035213, -0.002]
+  speed_m_s: 2.179608
+  elevation_deg: 31.974
+  azimuth_deg: -1.595444
+  gripper_pitch_rad: -1.818
+  wrist1_to_elbow_speed_ratio: 1.074
+  seed_rad: [6.16799358, -0.70860368, 0.97214839, -1.98793002, -1.57079633, -3.14159265]
+swing: {max_joint_acceleration_rad_s2: 14.8, coast_before_s: 0.005, coast_after_s: 0.03,
+  release_offset_s: 0.0}
+opening_delay_seconds: 0.06   # STS ESTIMATE (Hand-E: 0.034): ~1-3 mm opening at the 25400 steps/s^2 ramp =
+                              # 41-72 ms. Replace with the "+1mm..+3mm" time from: scripts/gripper_check.sh latency
+tcp_offset_m: 0.2
+mount_height_m: 0.72
+start_tolerance_rad: 0.05
+tracking_tolerance_rad: 0.35
+transit:
+  back_wall_distance_m: 0.6
+  back_wall_azimuth_deg: -90.0
+  wall_margin_m: 0.1
+  body_radius_m: 0.06
+  floor_margin_m: 0.15
+  self_clearance_m: 0.1
+  speed_rad_s: 0.25
+  tuck_tolerance_rad: 0.1
+  min_hand_radius_m: 0.3
+  via_pose_rad: [6.2, -0.81196852, 1.7653418, -2.05599637, -1.57079633, -3.14159265]
+camera:
+  lookat: [1.15, 0.05, 0.75]
+  distance: 3.4
+  azimuth: 120
+  elevation: -16
+gripper:
+  type: sts3215
+  enabled: true
+  object_width_mm: 40.0     # the ball
+  # Width model: "width" = diameter enclosed by the fingertips, linear in count 0 (open) .. 255
+  # (closed). MEASURE stroke_mm: run `sts_gripper_check.py grip` with the ball; it prints the value.
+  # CAGE GRIP (measured 2026-12-07): the fingers close FULLY around the 40 mm ball without
+  # pressing on it (load 3-4 %, count 252), so they never stall and the stall check cannot work.
+  # These two values only make the grip target = fully closed (count 254); they are not a width
+  # model. Run with --no-ball (no stall check): put the ball in at the "Jaws must be EMPTY" prompt.
+  # Stall-grip values were: stroke_mm 80.0, squeeze_mm 7.0.
+  stroke_mm: 41.5
+  squeeze_mm: 39.9
+  accept_below_mm: 5.0      # stall window around the ball: 35 .. 41.5 mm is "holding the ball"
+  accept_above_mm: 1.5
+  speed: 128                # 0..255 -> 0..max_speed; 128 = 50 % for normal open/close
+  open_count: 0
+  closed_count: 255
+  sts:
+    # Stable name for this Waveshare adapter: ttyACM0/ttyACM1 changes when it is re-plugged.
+    port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5AE6079895-if00
+    baudrate: 1000000
+    ids: [6, 3, 4]
+    # Measured 2026-12-07 at c105-8 after re-centring ID 6. Open = measured stop - 50 counts
+    # (stops: 3203, 2105, 3037). Re-measure with: sts_gripper_check.py calibrate
+    open_positions: [3153, 2055, 2987]
+    closed_positions: [1423, 322, 1201]   # measured close (1427, 326, 1205), 4 counts further in
+    max_speed: 3400         # steps/s at speed 255
+    release_speed: 3400     # steps/s for the throw release
+    acceleration: 254       # steepest ramp (measured fastest; 0 is slower on these servos)
+    grip_torque_limit: 500  # 0..1000; grip strength. Keep below 800 or the servo's overload cuts out
+    open_torque_limit: 700  # holding open
+    move_torque_limit: 1000 # during fast moves (open, release, toggle close), then back to the holding limit
+    reach_tolerance: 30     # counts
+    stall_counts: 4
+    stall_time_s: 0.15
+    min_voltage: 9.0
+robot_limits: {tool_speed_m_s: 1.35, tool_point_m: 0.0}
+
+# The two knobs of this family. Landing grows with both: reach_m shifts the throw out, speed_fraction
+# (0-1] sets how fast the same path is played; 1.0 = the fastest swing the robot plays unslowed.
+throw_level:
+  reach_m: 0.6627
+  speed_fraction: 0.4843
