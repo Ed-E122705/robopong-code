@@ -1,0 +1,15 @@
+# Copy per layout. Replace nulls with horizontal center-to-center distances in METERS.
+# Remove unused pairs for smaller layouts. Measure to the printed marker surface.
+pairs:
+  - [1, 2, 0.1124]
+  - [2, 7, 0.0852]
+  - [7, 8, 0.0662]
+  - [8, 1, 0.0756]
+  - [1, 5, 0.0862]
+  - [2, 5, 0.1472]
+  - [8, 5, 0.0730]
+  - [7, 5, 0.1192]
+  - [1, 7, 0.1414]
+  - [2, 8, 0.0754]
+# Signed Z relative to base_link, negative below base. Omit if not measured.
+floor_z_m: -0.917

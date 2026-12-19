@@ -1,0 +1,14 @@
+# Printed marker surface Z relative to base_link, in meters. Verify before recording.
+z_m: -0.917
+# Each pair is [base_link X, base_link Y] in METERS at the black square's center.
+# Fill the current placement only. Leave unused slots blank. Reuse a letter for a repeat.
+# If the height changes, add z_m inside that placement's braces.
+placements:
+  A: {tag5: [0.8024834, 0.2606155], tag2: [0.7384256, 0.130785]}
+  B: {tag5: [null, null], tag2: [null, null]}
+  C: {tag5: [null, null], tag2: [null, null]}
+  D: {tag5: [null, null], tag2: [null, null]}
+  E: {tag5: [null, null], tag2: [null, null]}
+  F: {tag5: [null, null], tag2: [null, null]}
+  G: {tag5: [null, null], tag2: [null, null]}
+  H: {tag5: [null, null], tag2: [null, null]}
