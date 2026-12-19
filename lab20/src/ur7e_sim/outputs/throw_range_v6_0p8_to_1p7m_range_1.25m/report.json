@@ -1,0 +1,131 @@
+{
+  "trajectory": "throw_range_v6_0p8_to_1p7m.yaml",
+  "duration_s": 0.847356,
+  "nominal_release_s": 0.40549999999999997,
+  "open_command_s": 0.37149999999999994,
+  "opening_delay_s": 0.03400000000000003,
+  "grip_per_finger_m": 0.019,
+  "jaw_speed_m_s": 0.026313725490196078,
+  "max_tracking_error_rad": 0.013527878439352214,
+  "grasp_settle": {
+    "both_pads": true,
+    "max_centre_slip_m": 0.00010348706682481136,
+    "max_jaw_mismatch_m": 4.476068821146484e-12,
+    "max_spin_error_rad_s": 1.1231858495183856e-06,
+    "min_normal_n": 1.2014657746823587,
+    "contact_points_grasp_m": [
+      [
+        -0.019875858242893403,
+        3.704403922686076e-05,
+        9.662976848648426e-05
+      ],
+      [
+        0.019875858250851385,
+        3.704403922686585e-05,
+        9.662976848647626e-05
+      ]
+    ]
+  },
+  "held_until_open_command": true,
+  "max_centre_slip_m": 0.0005711753943515169,
+  "max_jaw_mismatch_m": 5.4683640560160285e-08,
+  "max_spin_error_while_held_rad_s": 0.012897378053333136,
+  "effort_saturated": false,
+  "peak_joint_torque_nm": [
+    1.4998073108512568,
+    55.359969761006134,
+    24.857110644605317,
+    4.0258237621399235,
+    0.120856551094553,
+    0.0006729827749864389
+  ],
+  "torque_fraction_of_limit": [
+    0.009998715405675046,
+    0.3690664650733742,
+    0.16571407096403545,
+    0.14377942007642583,
+    0.0043163053962340355,
+    2.403509910665853e-05
+  ],
+  "peak_joint_speed_rad_s": [
+    0.17580908502062667,
+    0.45251249406247707,
+    1.6519118937971875,
+    1.7640937189392645,
+    0.001883499567688611,
+    0.00028052794597200925
+  ],
+  "peak_held_ball_speed_m_s": 1.2749995204043731,
+  "lowest_arm_point": {
+    "z_m": 0.8873599432315876,
+    "body": "right_finger"
+  },
+  "separation": {
+    "event": "separation",
+    "time_s": 0.41400000000000003,
+    "ball_position_m": [
+      0.7344663745284766,
+      0.037211076159749376,
+      0.9582354703951358
+    ],
+    "ball_velocity_m_s": [
+      1.0467974133899516,
+      -0.011378874480417012,
+      0.7058628467184497
+    ],
+    "ball_spin_rad_s": [
+      -0.42106192412852095,
+      -2.9189459284429335,
+      0.1715657740612208
+    ],
+    "speed_m_s": 1.2625991691118
+  },
+  "landing": {
+    "event": "landing",
+    "time_s": 0.9390000000000001,
+    "ball_position_m": [
+      1.254906321949464,
+      0.03159279865333875,
+      0.01895553919228022
+    ],
+    "ball_velocity_m_s": [
+      0.9082730165674147,
+      -0.011036732186205584,
+      -4.057451509372706
+    ],
+    "ball_spin_rad_s": [
+      -0.42793349931094476,
+      -2.898507860013929,
+      0.16910964027849607
+    ],
+    "speed_m_s": 4.15788340781613
+  },
+  "nominal_proxy_release": {
+    "position_m": [
+      0.7409999999999961,
+      0.03521300000000045,
+      -0.001999999999997004
+    ],
+    "velocity_m_s": [
+      1.2187952630307564,
+      -0.033947043681156766,
+      0.7611140584485999
+    ],
+    "note": "tcp 0.20 m proxy from the video fit, not the Hand-E grasp site"
+  },
+  "trace_samples": 21,
+  "robot_playback": {
+    "tool_speed_limit_m_s": 1.35,
+    "slider": 1.0,
+    "planned_peak_tool_speed_m_s": 0.9005026623608746,
+    "limited": false,
+    "min_speed_scaling": 1.0,
+    "real_duration_s": 0.847356,
+    "planned_duration_s": 0.847356,
+    "rate_at_release": 1.0,
+    "ball_speed_m_s": 1.4373269999999998,
+    "ball_elevation_deg": 31.974000000000004,
+    "planned_ball_speed_m_s": 1.4373269999999998,
+    "planned_ball_elevation_deg": 31.974000000000004
+  }
+}

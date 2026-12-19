@@ -1,0 +1,664 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UR7e Throwbot Trajectory Report</title>
+<meta name="claude:search" content="A technical report on a UR7e robot arm ball-throwing project: commit history, the ROS 2 topics, services and actions used to move the arm and fire the gripper, and how a TossingBot-style throw trajectory was optimized under the robot's tool-speed limit and parameterized into a continuous 0.8 to 1.7 m range. Datasheet style with plots of joint velocities, ball flights and interpolation error.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering write-up for a class presentation, dense and exact
+   IDEA the robot's datasheet: a cobalt title strip, ruled tables, plots on plate cards
+   PICTURE the evolution timeline and nine solver-generated plots, each beside its explanation
+   COLOUR white ground, ink, cobalt #1240e0 strip and links, pale #eef2ff zones; night #0a0d18
+   TYPE Space Grotesk 600 headings + Inter body, JetBrains Mono for code
+   LAYOUT strip with title + finding; summary beside timeline; then one 1000px reading column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#14161a,#e6e8ef);--mute:light-dark(#555b66,#a4aab8);--rule:light-dark(#dde1ea,#262c3d);--zone:light-dark(#eef2ff,#121831);--cob:light-dark(#1240e0,#7f9bff);--strip:#1240e0;--code:light-dark(#f5f7fc,#10152a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.strip{background:var(--strip);color:#fff;padding:clamp(28px,4vw,52px) max(5vw,16px) 26px}
+.strip h1{font:600 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 12px;max-width:22ch;text-wrap:balance}
+.strip p{margin:0;max-width:72ch;color:#dfe6ff;font-size:16px}
+.strip code{background:rgba(255,255,255,.14);color:#fff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:4px 18px;overflow-x:auto;padding:10px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--cob);text-decoration:none;font:500 14px "Space Grotesk",Inter,sans-serif;padding:6px 0}
+nav a:hover{text-decoration:underline}
+main{padding:0 max(5vw,16px) 64px}
+.first{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:start;max-width:1240px;margin:0 auto;padding-top:32px}
+.col{max-width:1000px;margin:0 auto}
+h2{font:600 clamp(24px,2.6vw,32px)/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:56px 0 14px;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font:600 19px/1.3 "Space Grotesk",Inter,sans-serif;margin:34px 0 8px}
+.first h2{margin-top:0}
+p,li{max-width:75ch}
+a{color:var(--cob)}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{position:relative;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;overflow-x:auto;margin:16px 0}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal;white-space:pre}
+.copy{position:absolute;top:8px;right:8px;font:500 13px Inter,sans-serif;background:var(--bg);color:var(--cob);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+.scroll{overflow-x:auto;margin:16px 0;border-top:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--ink);white-space:nowrap;background:var(--zone)}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td[style*="right"],th[style*="right"]{font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:20px 0 28px;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:10px}
+figure img{display:block;width:100%;height:auto}
+.first figure{margin-top:0}
+ul{padding-left:22px}li{margin:6px 0}
+.first ul li{margin:10px 0}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--zone);border-radius:8px}
+@media(max-width:900px){.first{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}h2{margin-top:40px}}
+</style></head><body>
+<header class="strip"><h1>UR7e Throwbot: trajectory history &amp; the range-parameterized toss</h1>
+<p>Branch <code>vedant-throwbot-gpt-v2</code>, Nov 11 – Dec 5, 2026. The trajectory went from three taught poses to a whip swing the robot can play under its 1.35 m/s flange cap, then to one config that throws any distance from 0.8 to 1.7 m. All plots are generated from the repo's own solver.</p></header>
+<nav class="scroll" aria-label="Sections"><a href="#summary">Summary</a><a href="#1-what-happened-on-the-branch">What happened on the branch</a><a href="#2-how-we-talk-to-the-ur7e">How we talk to the UR7e</a><a href="#3-how-the-trajectory-evolved">How the trajectory evolved</a><a href="#4-from-one-throw-to-a-parameterized-fami">From one throw to a parameterized family</a><a href="#5-making-it-continuous-nov24-throw-range">Making it continuous</a><a href="#6-numbers-to-quote">Numbers to quote</a></nav>
+<main><section class="first">
+<div><h2 id="summary">Summary</h2>
+<ul>
+<li><strong>The trajectory went through six designs in two weeks.</strong> It started as three hand-taught poses joined by cubics, became a 24-knot fit to the TossingBot video, and ended as a generated "whip" swing solved from a task-space release.</li>
+<li><strong>All motion goes through one ROS 2 action.</strong> That action is <code>/scaled_joint_trajectory_controller/follow_joint_trajectory</code>. The swing is sent as dense position/velocity/acceleration samples every 8 ms. The gripper never goes through ROS during a throw: it is driven over the Robotiq URCap socket (TCP port 63352), so the release command is fast.</li>
+<li><strong>The key hardware finding (2026-11-21):</strong> the UR7e safety system holds the tool flange at <strong>≈1.35 m/s</strong>. It does this by cutting speed scaling, to 0.30 in our run, even with the slider at 100 %. The 2.5 m throw we had planned was physically impossible. Every trajectory since then is planned to peak at 97 % of that cap.</li>
+<li><strong>The final throw has two parameters per distance:</strong> <code>reach_m</code> (where the ball leaves) and <code>speed_fraction</code> (how fast the same path is played). Ten rows, 0.8–1.7 m, were each solved so the MuJoCo contact sim lands within 1 cm.</li>
+<li><strong>The continuous version (<code>--range</code> on one file) interpolates those two parameters linearly between rows.</strong> It then re-solves the whole swing from scratch. Swept every 1 cm from 0.80 to 1.70 m, the predicted landing stays <strong>+0.3 to +0.6 cm</strong> from the requested range, the same offset the MuJoCo rows show.</li>
+</ul>
+</div><div><figure><img alt="Timeline" src="figs/fig01_timeline.png" loading="lazy"></figure>
+
+</div></section>
+<div class="col"><h2 id="1-what-happened-on-the-branch">1. What happened on the branch</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Commit</th>
+<th>Author</th>
+<th>What changed in the trajectory or robot interface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nov 11</td>
+<td><code>a3a9fde</code></td>
+<td>Aarav</td>
+<td><code>lab20</code> added: <code>capture_pose</code> + <code>dry_throw</code>. Three freedrive poses (backswing, release, follow-through) joined by cubic interpolation, sent to the scaled trajectory controller. Gripper tested separately with <code>/toggle_gripper</code>.</td>
+</tr>
+<tr>
+<td>Nov 11</td>
+<td><code>9439ff5</code>, <code>c810c26</code>, <code>66e622e</code></td>
+<td>Aarav</td>
+<td>Pose values filled into <code>throw_poses.yaml</code>, plus a parameter dump.</td>
+</tr>
+<tr>
+<td>Nov 17</td>
+<td><code>901ab14</code></td>
+<td>Vedant</td>
+<td><strong>V4 video-fitted trajectory</strong>: 24 joint poses fitted to frames 48–71 of the TossingBot clip, C² quintic segments (<code>fitted_trajectory.py</code>). Guarded ROS adapter (<code>fitted_ros.py</code>) and preview topic.</td>
+</tr>
+<tr>
+<td>Nov 17</td>
+<td><code>831997c</code></td>
+<td>Vedant</td>
+<td>TossingBot preview export (CSV/JSON), reviewed config.</td>
+</tr>
+<tr>
+<td>Nov 17</td>
+<td><code>e8191ea</code></td>
+<td>Vedant</td>
+<td><strong>Safe "candle" transit</strong> from tuck: raise upright → turn base → turn wrists → lower. Every sample is checked against the back wall, floor and self-collision capsules (<code>fitted_transit.py</code>).</td>
+</tr>
+<tr>
+<td>Nov 17</td>
+<td><code>e1f72d8</code></td>
+<td>Vedant</td>
+<td><strong>Gripper enabled</strong>: Hand-E over the URCap socket (<code>hande.py</code>), grip-acceptance logic (<code>grip.py</code>), one-shot open at the release point.</td>
+</tr>
+<tr>
+<td>Nov 17</td>
+<td><code>60e6918</code></td>
+<td>Vedant</td>
+<td><strong>Retime</strong>: fastest smooth timing along the unchanged fitted path (2.9 rad/s, 14 rad/s²), with the jaw-open point chosen for best landing (<code>fitted_retime.py</code>).</td>
+</tr>
+<tr>
+<td>Nov 19</td>
+<td><code>0731988</code></td>
+<td>Lakshya</td>
+<td><strong>Whip swing</strong> (<code>whip.py</code>) and the MuJoCo sim (<code>ur7e_sim/</code>): a straight joint-space line through a release state. Least-motion 2.5 m throw found with differential evolution (<code>optimize_throw.py</code>).</td>
+</tr>
+<tr>
+<td>Nov 19</td>
+<td><code>d961b05</code>, <code>000c0a9</code>, <code>d85d1cb</code></td>
+<td>Vedant</td>
+<td>MoveIt approach option, whip swing attached to the candle route (v1–v3), <code>via_pose_rad</code>, the 30 cm hand-radius rule.</td>
+</tr>
+<tr>
+<td>Nov 19</td>
+<td><code>3240848</code></td>
+<td>Vedant</td>
+<td>Separate <code>--speed</code> (swing) and <code>--transit-speed</code> (route) slider settings.</td>
+</tr>
+<tr>
+<td>Nov 19</td>
+<td><code>e02cac8</code></td>
+<td>Vedant</td>
+<td>Repeat throws: <code>reset</code> move back to the start pose along the swing path in reverse.</td>
+</tr>
+<tr>
+<td>Nov 21</td>
+<td><code>a3c0ff3</code></td>
+<td>Vedant</td>
+<td><strong>Release parameters</strong>: the config gives the ball's release point, speed, elevation and azimuth, and the loader solves the IK. Browser playground (<code>playground.py</code>).</td>
+</tr>
+<tr>
+<td>Nov 21</td>
+<td><code>1e27391</code>, <code>bf31fde</code></td>
+<td>Vedant</td>
+<td>Telemetry tools (<code>record_throw.py</code>, <code>compare_throw.py</code>, <code>gripper_latency.py</code>), grip variants, recorded runs <code>run1.csv</code> / <code>run_heavy.csv</code>.</td>
+</tr>
+<tr>
+<td>Nov 21</td>
+<td><code>b79c2e3</code></td>
+<td>Vedant</td>
+<td><strong>Measured tool-speed cap</strong> modelled (<code>robot_limits.py</code>). Search for the longest throw under it (<code>plan_within_limits.py</code>) → <strong>v6, 1.70 m</strong>.</td>
+</tr>
+<tr>
+<td>Nov 24</td>
+<td><code>3b75378</code></td>
+<td>Vedant</td>
+<td><strong>Range family</strong>: ten configs, 0.8–1.7 m, in <code>config/range_v6/</code> (<code>make_range_family.py</code>).</td>
+</tr>
+<tr>
+<td>Nov 24</td>
+<td><code>94028cb</code></td>
+<td>Vedant</td>
+<td><strong>Single file</strong> <code>Nov24/throw_range_v6_0p8_to_1p7m.yaml</code> with a <code>throw_ranges:</code> table and <code>--range</code>.</td>
+</tr>
+<tr>
+<td>Nov 24</td>
+<td><code>66192fd</code>, <code>d73c35b</code>, <code>0d310dc</code></td>
+<td>Vedant</td>
+<td>Ball pick route (<code>pick_route.py</code>, <code>pick_throw</code>), 3-move "fast route" transit, <code>--base-angle</code>.</td>
+</tr>
+<tr>
+<td>Nov 24–25</td>
+<td><code>38ef54d</code>, <code>484773f</code></td>
+<td>Vedant</td>
+<td>Perception branch merged: lab21 publishes <code>/throw_target/pose</code>, and <code>aim.py</code> / <code>aruco_throw</code> turn it into <code>(range, base angle)</code>.</td>
+</tr>
+<tr>
+<td>Nov 25</td>
+<td><code>7c4f628</code>, <code>7354785</code></td>
+<td>Vedant</td>
+<td>Aim model refined (Hand-E grasp point, drag + Magnus flight, residuals from the sim). One-command <code>scripts/*.sh</code>.</td>
+</tr>
+<tr>
+<td>Dec 3–5</td>
+<td><code>d416e36</code>, <code>03a0088</code></td>
+<td>Aarav</td>
+<td>Alignment-config tweaks in lab21 (two lines each).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Outside this branch.</strong> <code>origin/vedant-throwbot-gpt-v2</code> has one more commit (<code>4547c37</code>) that your local copy has not pulled. The RL policy throw and the "optimized for demo" trajectories (Dec 6–8) live on <code>rl-perception-merge</code>. The custom STS3215 gripper node lives on <code>custom_gripper-v12</code>.</p>
+
+<h2 id="2-how-we-talk-to-the-ur7e">2. How we talk to the UR7e</h2>
+<p>All arm motion is joint space. There is no Cartesian servoing: "pose commands" are joint targets that our own code solves, then sends as <code>FollowJointTrajectory</code> goals.</p>
+<h3>Topics, services, actions and sockets</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Interface</th>
+<th>Type</th>
+<th>Used by</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read the arm state</td>
+<td><code>/joint_states</code></td>
+<td><code>sensor_msgs/JointState</code> (sub)</td>
+<td>every node</td>
+<td>Arrives in a different joint order; always reordered by name to pan, lift, elbow, w1, w2, w3. Watchdog: stale after 0.5 s.</td>
+</tr>
+<tr>
+<td><strong>Move the arm</strong></td>
+<td><code>/scaled_joint_trajectory_controller/follow_joint_trajectory</code></td>
+<td><code>control_msgs/action/FollowJointTrajectory</code></td>
+<td><code>dry_throw</code>, <code>fitted_throw</code>, <code>pick_throw</code>, <code>aruco_throw</code>, lab21</td>
+<td>The only motion path. Feedback is used for tracking error (limit 0.35 rad) and the trajectory phase.</td>
+</tr>
+<tr>
+<td>Set the speed slider</td>
+<td><code>/io_and_status_controller/set_speed_slider</code></td>
+<td><code>ur_msgs/srv/SetSpeedSliderFraction</code></td>
+<td><code>fitted_ros</code></td>
+<td><code>--speed</code> for the swing, <code>--transit-speed</code> for the route; always reset to 20 % at the end.</td>
+</tr>
+<tr>
+<td>Confirm the speed</td>
+<td><code>/speed_scaling_state_broadcaster/speed_scaling</code></td>
+<td><code>std_msgs/Float64</code> (sub)</td>
+<td><code>fitted_ros</code>, <code>record_throw</code></td>
+<td>Accepts % or a fraction. This topic exposed the safety slowdown.</td>
+</tr>
+<tr>
+<td>Controller reference</td>
+<td><code>/scaled_joint_trajectory_controller/controller_state</code></td>
+<td><code>control_msgs/JointTrajectoryControllerState</code></td>
+<td><code>record_throw</code></td>
+<td>Commanded vs measured, for <code>compare_throw.py</code>.</td>
+</tr>
+<tr>
+<td><strong>Gripper (throws)</strong></td>
+<td>Robotiq URCap socket <code>ROBOT_IP:63352</code></td>
+<td>raw TCP: <code>SET POS n SPE s FOR f</code>, <code>GET POS</code> / <code>GET OBJ</code></td>
+<td><code>hande.py</code></td>
+<td>One persistent socket with <code>TCP_NODELAY</code>: no ROS round trip at release. IP from <code>$EE106_UR_ROBOT_IP</code> or <code>--robot-ip</code>.</td>
+</tr>
+<tr>
+<td>Gripper (course node)</td>
+<td><code>/toggle_gripper</code>, <code>/reset_gripper</code></td>
+<td><code>std_srvs/srv/Trigger</code></td>
+<td>manual checks only</td>
+<td>Not used during a throw: toggling is not idempotent, and its open/closed flag goes stale if we also use the socket.</td>
+</tr>
+<tr>
+<td>Trajectory preview</td>
+<td><code>/throwbot_preview/joint_trajectory</code></td>
+<td><code>trajectory_msgs/JointTrajectory</code>, transient-local</td>
+<td><code>fitted_throw --publish-preview</code></td>
+<td>Diagnostic only; no controller listens to it.</td>
+</tr>
+<tr>
+<td>MoveIt approach (optional)</td>
+<td><code>/plan_kinematic_path</code>, <code>/apply_planning_scene</code></td>
+<td><code>moveit_msgs/srv/GetMotionPlan</code>, <code>ApplyPlanningScene</code></td>
+<td><code>moveit_approach.py</code>, lab21</td>
+<td>Alternative to the candle route (<code>--moveit-approach</code>).</td>
+</tr>
+<tr>
+<td>Target from perception</td>
+<td><code>/throw_target/pose</code></td>
+<td><code>geometry_msgs/PoseWithCovarianceStamped</code> in <code>base_link</code>, transient-local</td>
+<td>lab21 → <code>aruco_throw</code></td>
+<td>Also <code>/throw_target/{visual,geometric}_shoulder_pan</code>, <code>/angle_difference</code>, <code>/angles_agree</code>, <code>/aruco_scan/markers</code>.</td>
+</tr>
+<tr>
+<td>Go to tuck</td>
+<td><code>ros2 run ur7e_utils tuck</code></td>
+<td>course node</td>
+<td><code>scripts/tuck.sh</code></td>
+<td>Tuck = <code>[271°, −106°, −82°, −80°, 91°, −180°]</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>On <code>custom_gripper-v12</code> only (not this branch): <code>sts_gripper_node</code> exposes <code>/toggle_gripper</code>, <code>/open_gripper</code>, <code>/close_gripper</code> and <code>/gripper_torque_off</code> (<code>Trigger</code>), takes <code>/gripper/command</code> (<code>String</code>), and publishes <code>/gripper/state</code>.</p>
+<h3>How commands are actually shaped</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Move</th>
+<th>What is sent</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transit (tuck → start, start → pick, back)</td>
+<td>One <code>JointTrajectoryPoint</code>: target positions, zero velocity, <code>time_from_start</code> set from 0.25 rad/s (0.08 rad/s for the pick descent). The controller plays it as a rest-to-rest cubic.</td>
+<td>Slow and predictable. The planner checks the same cubic <code>s = 3u² − 2u³</code> at 61 samples per move.</td>
+</tr>
+<tr>
+<td>V4 fitted path</td>
+<td>Positions, velocities and accelerations at the 24 knots plus the release phase, with a 0.1 s lead-in.</td>
+<td>P/V/A at each knot reproduces the quintic exactly on a quintic-interpolating controller.</td>
+</tr>
+<tr>
+<td>Whip swing (final)</td>
+<td>Dense table every 8 ms: <code>q</code>, <code>q̇</code>, <code>q̈</code> from the analytic profile, plus exact samples at the jaw command, release and end.</td>
+<td>The swing isn't a knot spline. Dense samples make the controller follow the analytic curve.</td>
+</tr>
+<tr>
+<td>Reset after a throw</td>
+<td>The swing path in reverse, checked like the route.</td>
+<td>Repeat throws without going back to tuck.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>The release trigger (gripper timing)</h3>
+<ol>
+<li>Grip at the stopped start pose: the jaws open, the operator presses ENTER, and the jaws close to <code>ball − squeeze_mm</code>. The grip is accepted only if the fingers stall within <code>[−3, +1.5]</code> mm of the 40 mm ball; otherwise the run stops before the swing.</li>
+<li>Before the swing, the node takes the straight chord between the pose 80 ms before the jaw command and the jaw-command pose.</li>
+<li>In the <code>/joint_states</code> callback, it projects the measured <code>q</code> onto that chord. When progress reaches 1, it sends one <code>SET POS &lt;open&gt;</code> over the socket without waiting.</li>
+<li>Backup: if the action feedback's <code>desired.time_from_start</code> passes the command time + 50 ms first, it fires then.</li>
+<li>The command goes out <strong>34 ms</strong> (<code>opening_delay_seconds</code>, measured) before the planned release, so the ball comes free at the release point. The trigger uses position, not time, so it still fires at the right place when the robot slows the clock.</li>
+</ol>
+<h3>Commands we run</h3>
+<pre><code class="language-bash"># preview (never moves)
+ros2 run ur7e_throw fitted_throw --config src/ur7e_throw/config/Nov24/throw_range_v6_0p8_to_1p7m.yaml --range 1.25
+# robot, empty jaws, 20 % swing and route speed
+ros2 run ur7e_throw fitted_throw --config &lt;cfg&gt; --range 1.25 --base-angle 0 --execute --no-ball --speed 20 --transit-speed 20
+# pick the ball, then throw
+ros2 run ur7e_throw pick_throw  --config &lt;cfg&gt; --pick src/ur7e_throw/config/Nov24/ball_pick.yaml --range 1.2 --execute ...
+# aim at an ArUco tag (lab21 publishes /throw_target/pose)
+ros2 run ur7e_throw aruco_throw --config &lt;cfg&gt; --execute --no-ball --speed 20 --transit-speed 20
+ros2 run ur7e_throw aruco_throw --config &lt;cfg&gt; --target 1.0 0.4 -0.72      # typed target, no camera
+# simulator / tooling
+python3 src/ur7e_sim/play_fitted.py --config &lt;cfg&gt; --range 1.25
+python3 src/ur7e_sim/view_family.py  --config &lt;cfg&gt;
+python3 src/ur7e_sim/playground.py   # http://localhost:8765
+python3 src/ur7e_throw/tools/record_throw.py --out run.csv   # telemetry while a throw runs
+# wrappers
+scripts/tuck.sh · scripts/perception.sh --tag N · scripts/throw.sh [--execute] [--ball] · scripts/pick_and_throw.sh --tag N
+</code></pre>
+
+<h2 id="3-how-the-trajectory-evolved">3. How the trajectory evolved</h2>
+<h3>Stage 0: taught poses (Nov 11)</h3>
+<p>Three freedrive poses captured from <code>/joint_states</code>, joined by cubic interpolation with speed and acceleration checks. The robot passes through the release pose with the jaws closed. No release timing and no physics.</p>
+<h3>Stage 1: the TossingBot video fit (Nov 17)</h3>
+<p>24 joint poses were fitted to frames 48–71 of Google's TossingBot clip. A single orthographic camera was assumed and only shoulder, elbow and wrist 1 were fitted. Held-out reprojection error was 2.3 px. Each segment is a quintic in phase <code>u ∈ [0, 23]</code>, using central-difference velocities and accelerations at the knots:</p>
+<pre><code>v_i = (q_{i+1} − q_{i−1}) / 2      a_i = q_{i+1} − 2 q_i + q_{i−1}      (zero at the ends)
+c3 = 10d − 6v0 − 4v1 − 1.5a0 + 0.5a1
+c4 = −15d + 8v0 + 7v1 + 1.5a0 − a1        with d = q1 − q0, x ∈ [0, 1]
+c5 = 6d − 3v0 − 3v1 − 0.5a0 + 0.5a1
+</code></pre>
+<p>Position, velocity and acceleration are continuous (C²). At the default T = 13.8 s it is a slow dry reference: 0.46 rad/s peak. Its fitted launch elevation was <strong>79.7°</strong>, far steeper than a useful throw.</p>
+<figure><img alt="V4 fit" src="figs/fig02_v4_video_fit.png" loading="lazy"></figure>
+<h3>Stage 2: safe route and retime (Nov 17)</h3>
+<p>To keep the arm away from the back wall and table, it rises to an upright "candle", turns the base and wrists only while upright, then lowers. <code>fitted_retime.py</code> kept the fitted path and searched for the fastest smooth speed profile along it (≤ 2.9 rad/s, ≤ 14 rad/s²), choosing the jaw-open point for the best landing.</p>
+<h3>Stage 3: the generated whip swing (Nov 19 →)</h3>
+<p>The video path was replaced by a swing built from a single release state <code>(q_rel, q̇_rel)</code>. It is a <strong>straight line in joint space</strong> through that state, so every joint moves in fixed proportion:</p>
+<pre><code>q(t) = q_rel + σ(t) · q̇_rel          q̇(t) = σ̇(t) · q̇_rel          q̈(t) = σ̈(t) · q̇_rel
+σ̇(t) = ½(1 − cos(πt/T_up))            half-cosine speed-up, 0 → 1
+σ̇ = 1                                   coast through release (5 ms before, 30 ms after)
+σ̇(t) = ½(1 + cos(πτ/T_down))           half-cosine slow-down, 1 → 0
+T_up = T_down = π · max|q̇_rel| / (2 · a_max)      peak σ̈ = π/(2T), so the fastest joint just touches a_max
+</code></pre>
+<p>The arm starts and ends at rest, and every joint is at full speed through the release. The jaw command goes out at <code>t_release − 0.034 s</code>. The jaws may let go anywhere in the <em>release region</em>: every joint above half speed and the ball leaving forward at 0–75° elevation. That is <code>release_offset_s</code>.</p>
+<figure><img alt="Whip anatomy" src="figs/fig03_whip_anatomy.png" loading="lazy"></figure>
+<h3>Stage 4: release parameters, then the robot's speed cap (Nov 21)</h3>
+<p><strong>Task-space release → joints.</strong> Instead of joint angles, a config now states where and how the ball leaves (<code>release:</code> block). The loader solves:</p>
+<ul>
+<li><strong>Pose (Newton, ≤ 60 iterations, step clamped to 0.3 rad):</strong> four unknowns (pan, lift, elbow, wrist 1). There are four equations: ball centre = <code>point_m</code> (3), and gripper pitch <code>lift + elbow + wrist1 = gripper_pitch_rad</code> (1). Wrist 2 and 3 stay at the seed. The solve is rejected if it changes the elbow sign, moves more than 90° from the seed, or gets near a singularity (cond &gt; 1e3).</li>
+<li><strong>Joint velocity (linear solve):</strong> <code>[J_v(q)[:, 0:4] ; 0 0 −k 1] · q̇ = [v_ball ; 0]</code>, where <code>v_ball = s·(cosθ cosψ, cosθ sinψ, sinθ)</code> and <code>k = wrist1_to_elbow_speed_ratio</code>. Wrist 1 is tied to the elbow, which is what makes the "whip".</li>
+</ul>
+<p><strong>What the real robot did.</strong> We ran v4 (planned 5.06 m/s release for 2.5 m) at 100 %. The arm tracked the planned <em>path</em> to within 0.001 rad, but the UR safety system dropped speed scaling to <strong>0.30</strong> and held the <strong>flange at ≈1.35 m/s</strong>. The ball point, 20 cm out, kept speeding up to 1.72 m/s because the wrist was still turning. Ball weight made no difference (<code>run_heavy.csv</code>).</p>
+<figure><img alt="Robot cap" src="figs/fig04_robot_tool_speed_cap.png" loading="lazy"></figure>
+<p>This went into the planner as a model of how the controller plays any plan:</p>
+<pre><code>rate(τ) = min( slider , 1.35 / |v_flange(τ)| )        real time t(τ) = ∫ dτ / rate(τ)
+</code></pre>
+<p>Under that model, v4's planned 4.45 m/s flange peak is stretched from 0.67 s to 1.27 s. Its ball leaves at 1.58 m/s and 54°, not 5.06 m/s and 63°: hence the short throws.</p>
+<p><strong>The optimization under the cap (<code>plan_within_limits.py</code>).</strong> We searched the release shape for the longest landing the robot can play <strong>without being slowed</strong>:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Search variable</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>release x (reach)</td>
+<td>0.55 – 1.10 m</td>
+</tr>
+<tr>
+<td>release z</td>
+<td>−0.25 – 0.45 m</td>
+</tr>
+<tr>
+<td>elevation</td>
+<td>15 – 75°</td>
+</tr>
+<tr>
+<td>gripper pitch</td>
+<td>−3.0 – −0.6 rad</td>
+</tr>
+<tr>
+<td>wrist1 : elbow speed ratio</td>
+<td>0 – 3</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Inner step, for every candidate:</strong> fit <code>release.speed_m_s</code> so the <em>planned</em> flange peak equals <strong>0.97 × 1.35 m/s</strong>. This is fixed-point iteration <code>s ← s · 0.97·1.35 / peak(s)</code>, also capped at 99 % of the 180°/s joint limit. Then run every <code>fitted_throw</code> check: joint limits, the 30 cm hand rule, wall/floor/self clearances, and the release region.</li>
+<li><strong>Objective:</strong> drag-only landing distance. Candidates that fail a check or would still be slowed score −1.</li>
+<li><strong>Search:</strong> 200 uniform random samples, then a coordinate pattern search from the best 4. Steps start at 15 % of each range and halve down to 0.4 %. The best few are re-run in the MuJoCo contact sim.</li>
+<li><strong>Result:</strong> the <strong>v6</strong> shape (<code>Nov21/throw_within_cap_v6_elev32.yaml</code>, saved through the playground). Release at x 0.882 m, z −0.002 m, 31.97° elevation, gripper pitch −1.818 rad, wrist1/elbow 1.074, 2.18 m/s. Planned flange peak 1.31 m/s (not slowed). Landing <strong>1.70 m</strong> drag-only and <strong>1.71 m</strong> in MuJoCo. A 35.9° variant (<code>elev36</code>) also lands 1.70 m.</li>
+</ul>
+<p>The ball goes faster than the flange (2.18 vs 1.31 m/s) because the wrist swings the ball around the flange. That is the only way to beat the cap.</p>
+<figure><img alt="v4 vs v6" src="figs/fig05_v4_vs_v6_flange.png" loading="lazy"></figure>
+
+<h2 id="4-from-one-throw-to-a-parameterized-fami">4. From one throw to a parameterized family (<code>config/range_v6/</code>)</h2>
+<p>Generated by <code>ur7e_sim/make_range_family.py</code> from v6. Each distance is v6 with a <code>throw_level:</code> of two numbers:</p>
+<pre><code class="language-yaml">throw_level:
+  reach_m: 0.7253        # release.point_m[0]: where the ball leaves, out from the base
+  speed_fraction: 0.6491 # share of the fastest swing the robot plays unslowed
+</code></pre>
+<p><strong>What the loader does with the two parameters (<code>robot_limits.resolve_throw_level</code>):</strong></p>
+<ol>
+<li>Set <code>release.point_m[0] = reach_m</code>, keeping v6's elevation, pitch, azimuth and wrist ratio.</li>
+<li><strong>Fit the speed to the cap at that reach</strong>: <code>fit_speed_to_limit</code> gives the release speed whose planned flange peak is 97 % of 1.35 m/s. For example, 2.084 m/s at 0.725 m.</li>
+<li><strong>Slow the whole swing uniformly by f = <code>speed_fraction</code></strong> (<code>scale_swing</code>): joint speeds × f, acceleration limit × f², coasts and offset ÷ f. Since <code>T_up = π f|q̇| / (2 f² a) = T_up / f</code>, the <strong>path is identical and only the clock is slower</strong>. The 34 ms gripper delay stays in real time.</li>
+<li>Solve the release IK and timing as in Stage 4, then run every check.</li>
+</ol>
+<p><strong>How each row was solved:</strong></p>
+<ol>
+<li>Reach is <strong>linear in the target by construction</strong>: <code>reach = 0.60 + (target − 0.80)/0.90 × (0.882 − 0.60)</code>. A speed-only family cannot go below about 0.9 m, because the ball already leaves 0.87 m out.</li>
+<li><code>speed_fraction</code> comes from <strong>bisection</strong> (14 steps on [0.05, 1]) against the fast drag-only estimate.</li>
+<li>Then up to <strong>4 Newton corrections against the MuJoCo contact sim</strong>, using the estimate's finite-difference slope, until the sim landing is within <strong>1 cm</strong>.</li>
+</ol>
+<figure><img alt="Knobs" src="figs/fig06_knobs.png" loading="lazy"></figure>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Range</th>
+<th style="text-align: right;">reach_m</th>
+<th style="text-align: right;">speed_fraction</th>
+<th style="text-align: right;">Release speed (param)</th>
+<th style="text-align: right;">Ball at jaw release</th>
+<th style="text-align: right;">Swing</th>
+<th style="text-align: right;">Peak joint speed</th>
+<th style="text-align: right;">Planned flange peak</th>
+<th style="text-align: right;">MuJoCo landing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0.80 m</td>
+<td style="text-align: right;">0.600</td>
+<td style="text-align: right;">0.306</td>
+<td style="text-align: right;">0.63 m/s</td>
+<td style="text-align: right;">0.56 m/s @ 34.2°</td>
+<td style="text-align: right;">1.75 s</td>
+<td style="text-align: right;">0.72 rad/s</td>
+<td style="text-align: right;">0.40 m/s</td>
+<td style="text-align: right;">0.803 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">0.90 m</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.397</td>
+<td style="text-align: right;">0.82 m/s</td>
+<td style="text-align: right;">0.73 m/s @ 34.2°</td>
+<td style="text-align: right;">1.37 s</td>
+<td style="text-align: right;">0.95 rad/s</td>
+<td style="text-align: right;">0.52 m/s</td>
+<td style="text-align: right;">0.904 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.00 m</td>
+<td style="text-align: right;">0.663</td>
+<td style="text-align: right;">0.484</td>
+<td style="text-align: right;">1.00 m/s</td>
+<td style="text-align: right;">0.89 m/s @ 34.2°</td>
+<td style="text-align: right;">1.14 s</td>
+<td style="text-align: right;">1.18 rad/s</td>
+<td style="text-align: right;">0.63 m/s</td>
+<td style="text-align: right;">1.005 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.10 m</td>
+<td style="text-align: right;">0.694</td>
+<td style="text-align: right;">0.568</td>
+<td style="text-align: right;">1.18 m/s</td>
+<td style="text-align: right;">1.05 m/s @ 34.3°</td>
+<td style="text-align: right;">0.99 s</td>
+<td style="text-align: right;">1.41 rad/s</td>
+<td style="text-align: right;">0.74 m/s</td>
+<td style="text-align: right;">1.105 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.20 m</td>
+<td style="text-align: right;">0.725</td>
+<td style="text-align: right;">0.649</td>
+<td style="text-align: right;">1.35 m/s</td>
+<td style="text-align: right;">1.20 m/s @ 34.3°</td>
+<td style="text-align: right;">0.89 s</td>
+<td style="text-align: right;">1.65 rad/s</td>
+<td style="text-align: right;">0.85 m/s</td>
+<td style="text-align: right;">1.206 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.30 m</td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;">0.726</td>
+<td style="text-align: right;">1.52 m/s</td>
+<td style="text-align: right;">1.35 m/s @ 34.3°</td>
+<td style="text-align: right;">0.81 s</td>
+<td style="text-align: right;">1.90 rad/s</td>
+<td style="text-align: right;">0.95 m/s</td>
+<td style="text-align: right;">1.306 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.40 m</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">1.69 m/s</td>
+<td style="text-align: right;">1.50 m/s @ 34.4°</td>
+<td style="text-align: right;">0.76 s</td>
+<td style="text-align: right;">2.17 rad/s</td>
+<td style="text-align: right;">1.05 m/s</td>
+<td style="text-align: right;">1.406 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.50 m</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">1.85 m/s</td>
+<td style="text-align: right;">1.64 m/s @ 34.4°</td>
+<td style="text-align: right;">0.73 s</td>
+<td style="text-align: right;">2.45 rad/s</td>
+<td style="text-align: right;">1.14 m/s</td>
+<td style="text-align: right;">1.506 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.60 m</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.936</td>
+<td style="text-align: right;">2.02 m/s</td>
+<td style="text-align: right;">1.78 m/s @ 34.5°</td>
+<td style="text-align: right;">0.71 s</td>
+<td style="text-align: right;">2.76 rad/s</td>
+<td style="text-align: right;">1.23 m/s</td>
+<td style="text-align: right;">1.605 m</td>
+</tr>
+<tr>
+<td style="text-align: right;">1.70 m</td>
+<td style="text-align: right;">0.882</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">2.18 m/s</td>
+<td style="text-align: right;">1.91 m/s @ 34.6°</td>
+<td style="text-align: right;">0.70 s</td>
+<td style="text-align: right;">3.11 rad/s</td>
+<td style="text-align: right;">1.31 m/s</td>
+<td style="text-align: right;">1.705 m</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Ball at jaw release" is the Hand-E grasp centre (0.1425 m along the tool), where the ball actually is. The config's <code>speed_m_s</code> / 32° refer to the 0.20 m reference point used by the solver. Every row stays under the cap, so the robot plays it unslowed.</p>
+<figure><img alt="Family flights" src="figs/fig07_family_flights.png" loading="lazy"></figure>
+<p>The shape of the swing is shared across the family. Divided by <code>speed_fraction</code>, the wrist-1 profiles nearly collapse. What's left is the reach: a longer reach needs a slightly faster swing to hit the same cap.</p>
+<figure><img alt="Joint profiles" src="figs/fig09_family_joint_profiles.png" loading="lazy"></figure>
+
+<h2 id="5-making-it-continuous-nov24-throw-range">5. Making it continuous (<code>Nov24/throw_range_v6_0p8_to_1p7m.yaml</code>)</h2>
+<p>The ten files were merged into one config with a table. <code>--range</code> picks any distance in 0.80–1.70 m (default 1.20):</p>
+<pre><code class="language-yaml">throw_ranges:
+  default_m: 1.2
+  table:
+  - {range_m: 0.8, reach_m: 0.6,    speed_fraction: 0.3061, sim_landing_m: 0.803, sim_heading_deg: 2.54}
+  ...
+  - {range_m: 1.7, reach_m: 0.882,  speed_fraction: 1.0,    sim_landing_m: 1.705, sim_heading_deg: 0.99}
+base_angle_deg: 0.0        # --base-angle turns the whole throw about the base axis
+</code></pre>
+<p><strong>What happens for an in-between distance (<code>whip.select_range</code> → <code>load_whip_raw</code>):</strong></p>
+<ol>
+<li><strong>Interpolate only the two parameters, linearly</strong> between the neighbouring rows: <code>reach = np.interp(r, ranges, reaches)</code> and <code>f = np.interp(r, ranges, fractions)</code>. Requests outside [0.80, 1.70] are refused.</li>
+<li>Write them as a <code>throw_level:</code> and <strong>re-solve everything from scratch</strong>: speed fit to the cap at that reach, uniform slow-down by f, release IK, half-cosine timing, release region, and all clearance checks.</li>
+<li><strong>Nothing in joint space or time is blended.</strong> Every intermediate throw is a real, smooth whip swing that passed the same checks as a table row. This is why it can be continuous without averaging two trajectories, which could break the joint limits or the release timing.</li>
+<li><strong><code>--base-angle θ</code></strong> adds θ to <code>shoulder_pan</code> at every pose: a rigid turn. Range, speed and flange peak don't change. The checks allow −25° to +180° for <code>fitted_throw</code>, and −25° to +45° or +115° to +180° for <code>pick_throw</code>.</li>
+</ol>
+<p><strong>Does the interpolation hit the target?</strong> I swept <code>--range</code> every 1 cm, 91 throws, each through the full loader. The ball was flown with the same drag + Magnus + spin model the aiming code uses, which matches the MuJoCo sim to 0.2–0.5 cm. Landing minus requested range stays between <strong>+0.3 and +0.6 cm</strong> (mean +0.50 cm). That is the same small long bias the MuJoCo rows show, with no bulges between rows. For <code>--range 1.25</code>, which is not a table row, the saved MuJoCo report lands <strong>1.255 m</strong>.</p>
+<figure><img alt="Interpolation" src="figs/fig08_interpolation_check.png" loading="lazy"></figure>
+<p>Caveat: between the rows, this check is the flight model, not MuJoCo. Only the ten rows and the 1.25 m run were run in the contact sim.</p>
+<p><strong>Aiming at an ArUco tag (<code>aim.py</code>).</strong> lab21 publishes the tag centre <code>(x, y, z)</code> in <code>base_link</code>. Then:</p>
+<ol>
+<li>For each table row, find where the ball comes down through height <code>z</code>. Interpolate to the target's horizontal distance, then refine on the real swing (secant method, ≤ 4 steps, 1 mm).</li>
+<li>The base angle is <code>bearing(target) − bearing(landing at 0°)</code>. The UR's shoulder/wrist offsets put the throw plane a few cm to the side of the base axis, and this accounts for that.</li>
+</ol>
+<p>Range and angle then go to <code>pick_throw</code>: route → pick → back to start → throw.</p>
+
+<h2 id="6-numbers-to-quote">6. Numbers to quote</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Measured flange cap (UR tool-speed safety)</td>
+<td>≈ 1.35 m/s (overshoot 1.44 m/s when scaling kicks in)</td>
+</tr>
+<tr>
+<td>Planning margin</td>
+<td>97 % of the cap</td>
+</tr>
+<tr>
+<td>Speed scaling on the 2.5 m v4 run</td>
+<td>0.30 at slider 100 %</td>
+</tr>
+<tr>
+<td>Hand-E command → ball free</td>
+<td>34 ms (<code>opening_delay_seconds</code>)</td>
+</tr>
+<tr>
+<td>Joint limits used</td>
+<td>180°/s speed, 14.8 rad/s² acceleration (v6 full speed)</td>
+</tr>
+<tr>
+<td>Clearances enforced</td>
+<td>wall 0.10 m, floor 0.15 m, self 0.10 m, hand ≥ 0.30 m from the base axis at every stop</td>
+</tr>
+<tr>
+<td>Range</td>
+<td>0.80 – 1.70 m, any value, ±1 cm in sim</td>
+</tr>
+<tr>
+<td>Swing time</td>
+<td>1.75 s (0.8 m) → 0.70 s (1.7 m)</td>
+</tr>
+<tr>
+<td>Peak torque at 1.20 m (MuJoCo)</td>
+<td>36 % of the limit (shoulder lift)</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Reproduce the figures:</em> <code>python3 lab20/docs/branch_report/make_figures.py lab20/docs/branch_report/figs</code> (needs numpy, pyyaml, matplotlib; MuJoCo is not required).</p></div></main>
+<script>{
+for (const p of document.querySelectorAll('pre')) {
+  const b = document.createElement('button'); b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+  b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(p.querySelector('code').textContent); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select to copy'; } setTimeout(() => b.textContent = 'Copy', 1600); });
+  p.appendChild(b);
+}
+}</script></body></html>
